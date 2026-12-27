@@ -22,6 +22,8 @@ author:
 engagementScore: "0%"
 recommendedPostIds:
   - left-pad-bundling-importance
+  - cjs-esm-tree-shaking
+  - webpack-module-federation
 ---
 
 > **Note:** This post was originally published in Korean on 2024-08-10 and has been rewritten to support both English and Korean. Original post (Korean only): [https://nami-socket.tistory.com/48](https://nami-socket.tistory.com/48)

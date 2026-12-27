@@ -21,6 +21,7 @@ author:
 engagementScore: "0%"
 recommendedPostIds:
   - github-actions-docker-deploy
+  - jwt-nestjs-auth
 ---
 
 > **안내:** 이 글은 2025-05-19에 한국어로 처음 게시되었으며, 한국어와 영어를 모두 지원하도록 다시 작성되었습니다. 원문 (한국어만 지원 / Korean only): [https://nami-socket.tistory.com/65](https://nami-socket.tistory.com/65)

@@ -21,6 +21,7 @@ author:
 engagementScore: "0%"
 recommendedPostIds:
   - why-vite-js-module-history
+  - cjs-esm-tree-shaking
 ---
 
 > **안내:** 이 글은 2024-08-17에 한국어로 처음 게시되었으며, 한국어와 영어를 모두 지원하도록 다시 작성되었습니다. 원문 (한국어만 지원 / Korean only): [https://nami-socket.tistory.com/49](https://nami-socket.tistory.com/49)
