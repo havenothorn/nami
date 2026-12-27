@@ -43,8 +43,8 @@ for (const post of localizedPosts) {
   postsById.set(post.id, translations);
 }
 
-export const mockPosts: Post[] = Array.from(postsById.values()).map(
-  (translations) => {
+export const mockPosts: Post[] = Array.from(postsById.values())
+  .map((translations) => {
     const englishPost = translations.find((post) => post.language === "en");
     const koreanPost = translations.find((post) => post.language === "ko");
     const defaultPost = englishPost ?? koreanPost ?? translations[0];
@@ -58,7 +58,8 @@ export const mockPosts: Post[] = Array.from(postsById.values()).map(
         ]),
       ),
     };
-  },
-);
+  })
+  // Newest first, so the homepage's featured and recent lists follow publish date
+  .sort((a, b) => b.date.localeCompare(a.date));
 
 export default mockPosts;

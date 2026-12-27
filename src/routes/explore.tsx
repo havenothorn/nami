@@ -20,6 +20,7 @@ export const Route = createRoute({
 
 const CATEGORIES: (PostCategory | "All")[] = [
   "All",
+  "Engineering",
   "Essays",
   "Development",
   "Movies",
