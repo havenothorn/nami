@@ -20,6 +20,7 @@ import type { Post, PostLanguage } from "../types";
 import defaultAvatar from "../assets/profile.jpg";
 import { database } from "../firebase";
 import { onValue, ref, runTransaction } from "firebase/database";
+import { SITE_DESCRIPTION, SITE_TITLE, setPageMetadata } from "../seo";
 
 export const Route = createRoute({
   getParentRoute: () => rootRoute,
@@ -84,6 +85,24 @@ function PostDetailPage() {
       unsubscribe();
     };
   }, [postId]);
+
+  // Reflect the active post (and its EN/KO language) in the document metadata,
+  // and restore the site defaults when leaving the post.
+  useEffect(() => {
+    if (!post) {
+      setPageMetadata(SITE_TITLE, SITE_DESCRIPTION);
+      return;
+    }
+    const activeTranslation =
+      post.translations[language] ??
+      post.translations.en ??
+      post.translations.ko;
+    setPageMetadata(
+      `${activeTranslation?.title ?? post.title} | Nami's Log`,
+      activeTranslation?.excerpt ?? post.excerpt,
+    );
+    return () => setPageMetadata(SITE_TITLE, SITE_DESCRIPTION);
+  }, [post, language]);
 
   if (!post) {
     return (
