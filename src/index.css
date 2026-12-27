@@ -115,3 +115,15 @@
 .prose td {
   white-space: nowrap;
 }
+
+/* Cap tall portrait screenshots inside post content so they don't stretch
+   the reading column, while wide images still scale to its full width. */
+.prose img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: min(70vh, 600px);
+  margin-inline: auto;
+  object-fit: contain;
+}
