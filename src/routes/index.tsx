@@ -7,7 +7,7 @@ import { createRoute, Link } from "@tanstack/react-router";
 import { Route as rootRoute } from "./__root";
 import { mockPosts } from "../data";
 import { Clock, ArrowRight, Eye } from "lucide-react";
-import type { Post } from "../types";
+import type { Post, PostCategory } from "../types";
 import { StarRating } from "../components/StarRating";
 import { motion } from "motion/react";
 import { useEffect, useState } from "react";
@@ -19,6 +19,13 @@ export const Route = createRoute({
   path: "/",
   component: HomePage,
 });
+
+// Hero post id — change this single line to feature another post.
+// Falls back to the newest post when the id is not found.
+const FEATURED_POST_ID = "whimsy-components";
+
+// Number of latest posts shown in each category section.
+const SECTION_POST_COUNT = 3;
 
 function HomePage() {
   const [today] = useState(() => {
@@ -53,14 +60,22 @@ function HomePage() {
     };
   }, [today]);
 
-  // Featured post is "whimsy-components" (latest published)
+  // Featured post is set by FEATURED_POST_ID (newest post if not found)
   const featuredPost =
-    mockPosts.find((p: Post) => p.id === "whimsy-components") || mockPosts[0];
+    mockPosts.find((p: Post) => p.id === FEATURED_POST_ID) || mockPosts[0];
 
-  // Recent posts list includes everything except the featured post
-  const recentPosts = mockPosts
-    .filter((p: Post) => p.id !== featuredPost.id)
-    .slice(0, 3);
+  // Latest posts of one category, excluding the featured post (mockPosts is newest first)
+  const sectionPosts = (category: PostCategory) =>
+    mockPosts
+      .filter((p: Post) => p.category === category && p.id !== featuredPost.id)
+      .slice(0, SECTION_POST_COUNT);
+
+  const categoryCount = (category: PostCategory) =>
+    mockPosts.filter((p: Post) => p.category === category).length;
+
+  const engineeringPosts = sectionPosts("Engineering");
+  const moviePosts = sectionPosts("Movies");
+  const essayPosts = sectionPosts("Essays");
 
   return (
     <div className="space-y-20">
@@ -153,45 +168,26 @@ function HomePage() {
         </Link>
       </section>
 
-      {/* 3. Recent Posts List */}
+      {/* 3. Engineering */}
       <section className="space-y-5">
-        <div className="flex items-center justify-between">
-          <h2 className="font-headline text-sm uppercase tracking-[0.2em] text-charcoal/40">
-            Recent Posts
-          </h2>
-
-          <Link
-            to="/explore"
-            className="text-sm text-charcoal/50 hover:text-primary flex items-center gap-1 group transition-colors"
-          >
-            See all
-            <ArrowRight
-              className="w-3.5 h-3.5 transition-transform group-hover:translate-x-1"
-              strokeWidth={1.5}
-            />
-          </Link>
-        </div>
+        <SectionHeader
+          title="Engineering"
+          category="Engineering"
+          count={categoryCount("Engineering")}
+        />
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8 border-t border-charcoal/10 pt-6">
-          {recentPosts.map((post: Post) => (
+          {engineeringPosts.map((post: Post) => (
             <Link
               key={post.id}
               to="/posts/$postId"
               params={{ postId: post.id }}
-              className="group flex flex-col justify-between space-y-4"
+              className="group flex flex-col justify-between gap-5"
             >
               <div className="space-y-3">
-                <div className="flex items-center justify-between text-xs font-mono uppercase tracking-wider text-charcoal/40">
-                  <span className="flex items-center gap-2">
-                    {post.category}
-                    {post.movie?.rating !== undefined && (
-                      <StarRating rating={post.movie.rating} size="sm" />
-                    )}
-                  </span>
-                  <span className="flex items-center gap-1">
-                    <Clock className="w-3 h-3" strokeWidth={1.5} />
-                    {post.readTime}
-                  </span>
+                <div className="flex items-center gap-1 text-xs font-mono uppercase tracking-wider text-charcoal/40">
+                  <Clock className="w-3 h-3" strokeWidth={1.5} />
+                  {post.readTime}
                 </div>
 
                 <h3 className="font-headline font-medium text-lg text-charcoal group-hover:text-primary transition-colors leading-snug">
@@ -203,13 +199,148 @@ function HomePage() {
                 </p>
               </div>
 
-              <span className="font-sans text-xs text-charcoal/40">
+              <div className="flex items-center justify-between font-mono text-xs uppercase tracking-wider text-charcoal/40">
+                <span>{post.date}</span>
+                <ArrowRight
+                  className="w-3.5 h-3.5 transition-transform group-hover:translate-x-1"
+                  strokeWidth={1.5}
+                />
+              </div>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      {/* 4. Movies */}
+      <section className="space-y-5">
+        <SectionHeader
+          title="Movies"
+          category="Movies"
+          count={categoryCount("Movies")}
+        />
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 border-t border-charcoal/10 pt-6">
+          {moviePosts.map((post: Post) => (
+            <Link
+              key={post.id}
+              to="/posts/$postId"
+              params={{ postId: post.id }}
+              className="group flex flex-col gap-3"
+            >
+              <div className="relative aspect-[16/10] w-full overflow-hidden bg-primary-container/30">
+                {post.imageUrl ? (
+                  <img
+                    src={post.imageUrl}
+                    alt={post.title}
+                    loading="lazy"
+                    decoding="async"
+                    referrerPolicy="no-referrer"
+                    className={`h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03] ${
+                      post.movie?.imageOrientation === "portrait"
+                        ? "object-top"
+                        : ""
+                    }`}
+                  />
+                ) : (
+                  <div className="flex h-full w-full items-center justify-center font-headline text-sm uppercase tracking-[0.2em] text-primary/40">
+                    Movies
+                  </div>
+                )}
+                {post.movie?.rating !== undefined && (
+                  <div className="absolute bottom-2.5 left-2.5">
+                    <StarRating rating={post.movie.rating} size="sm" />
+                  </div>
+                )}
+              </div>
+
+              <div className="flex items-center justify-between text-xs font-mono uppercase tracking-wider text-charcoal/40">
+                <span className="flex items-center gap-1">
+                  <Clock className="w-3 h-3" strokeWidth={1.5} />
+                  {post.readTime}
+                </span>
+                <span>{post.date}</span>
+              </div>
+
+              <h3 className="font-headline font-medium text-lg text-charcoal group-hover:text-primary transition-colors leading-snug line-clamp-2">
+                {post.title}
+              </h3>
+
+              <p className="font-sans text-sm text-charcoal/60 leading-relaxed line-clamp-2">
+                {post.excerpt}
+              </p>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      {/* 5. Essays */}
+      <section className="space-y-5">
+        <SectionHeader
+          title="Essays"
+          category="Essays"
+          count={categoryCount("Essays")}
+        />
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 border-t border-charcoal/10 pt-6">
+          {essayPosts.map((post: Post) => (
+            <Link
+              key={post.id}
+              to="/posts/$postId"
+              params={{ postId: post.id }}
+              className="group flex flex-col justify-between gap-5"
+            >
+              <div className="space-y-3">
+                <div className="flex items-center gap-1 text-xs font-mono uppercase tracking-wider text-charcoal/40">
+                  <Clock className="w-3 h-3" strokeWidth={1.5} />
+                  {post.readTime}
+                </div>
+
+                <h3 className="font-headline font-medium text-xl text-charcoal group-hover:text-primary transition-colors leading-snug">
+                  {post.title}
+                </h3>
+
+                <p className="font-sans text-sm text-charcoal/60 leading-relaxed line-clamp-3">
+                  {post.excerpt}
+                </p>
+              </div>
+
+              <span className="font-mono text-xs uppercase tracking-wider text-charcoal/40">
                 {post.date}
               </span>
             </Link>
           ))}
         </div>
       </section>
+    </div>
+  );
+}
+
+function SectionHeader({
+  title,
+  category,
+  count,
+}: {
+  title: string;
+  category: PostCategory;
+  count: number;
+}) {
+  return (
+    <div className="flex items-baseline justify-between gap-4">
+      <h2 className="font-headline text-sm uppercase tracking-[0.2em] text-charcoal/40">
+        {title}
+      </h2>
+
+      <Link
+        to="/explore"
+        search={{ category }}
+        className="group flex items-center gap-1 text-sm text-charcoal/50 hover:text-primary transition-colors whitespace-nowrap"
+      >
+        See all {count}
+        <ArrowRight
+          className="w-3.5 h-3.5 transition-transform group-hover:translate-x-1"
+          strokeWidth={1.5}
+        />
+      </Link>
     </div>
   );
 }
