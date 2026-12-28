@@ -53,7 +53,7 @@ export function StarRating({
         />
         {showValue && (
           <span
-            className="inline-block leading-none tabular-nums translate-y-[0.5px]"
+            className="inline-block leading-none tabular-nums translate-y-[1.5px]"
             aria-hidden="true"
           >
             {formatted}
@@ -105,7 +105,7 @@ export function StarRating({
       </span>
       {showValue && (
         <span
-          className="inline-flex items-baseline font-mono text-sm leading-none tabular-nums translate-y-[1px]"
+          className="inline-flex items-baseline font-mono text-sm leading-none tabular-nums translate-y-[1.5px]"
           aria-hidden="true"
         >
           <span className="font-medium text-primary">{formatted}</span>
