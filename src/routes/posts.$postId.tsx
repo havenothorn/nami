@@ -30,6 +30,12 @@ export const Route = createRoute({
   component: PostDetailPage,
 });
 
+// Small, quiet note shown at the top of personal essays, in the active language.
+const ESSAYS_TONE_NOTE: Record<PostLanguage, string> = {
+  ko: "개인적인 기록에서 옮긴 글이라, 당시의 솔직한 말투나 다소 거친 표현이 그대로 남아 있을 수 있어요.",
+  en: "Adapted from personal notes, so some essays keep their candid tone and unfiltered phrasing.",
+};
+
 function PostDetailPage() {
   const { postId } = Route.useParams();
   const navigate = useNavigate();
@@ -269,11 +275,22 @@ function PostDetailPage() {
           <MovieReviewCard movie={post.movie} language={activeLanguage} />
         )}
 
-        {/* Formatted body HTML contents */}
-        <div
-          className="prose prose-neutral max-w-none font-sans text-base md:text-lg leading-[1.85] text-charcoal/80 prose-headings:font-headline prose-headings:font-medium prose-headings:text-charcoal prose-a:text-primary prose-strong:text-charcoal"
-          dangerouslySetInnerHTML={{ __html: translation?.content ?? post.content }}
-        />
+        {/* Essay tone note + formatted body HTML contents */}
+        <div className="space-y-4">
+          {post.category === "Essays" && (
+            <p
+              className={`text-xs text-charcoal/45 leading-relaxed ${
+                activeLanguage === "en" ? "italic" : ""
+              }`}
+            >
+              {ESSAYS_TONE_NOTE[activeLanguage]}
+            </p>
+          )}
+          <div
+            className="prose prose-neutral max-w-none font-sans text-base md:text-lg leading-[1.85] text-charcoal/80 prose-headings:font-headline prose-headings:font-medium prose-headings:text-charcoal prose-a:text-primary prose-strong:text-charcoal"
+            dangerouslySetInnerHTML={{ __html: translation?.content ?? post.content }}
+          />
+        </div>
 
         {/* Copyable code block display */}
         {post.codeBlock && (

@@ -27,6 +27,10 @@ const CATEGORIES: (PostCategory | "All")[] = [
   "Movies",
 ];
 
+// Small, quiet note shown only while browsing personal essays.
+const ESSAYS_TONE_NOTE =
+  "Adapted from personal notes, so some essays keep their candid tone and unfiltered phrasing.";
+
 function ExplorePage() {
   const { q } = Route.useSearch();
   const navigate = useNavigate({ from: "/explore" });
@@ -179,8 +183,15 @@ function ExplorePage() {
       </div>
 
       {/* Results */}
-      <div className="text-sm text-charcoal/40">
-        {filteredPosts.length} post{filteredPosts.length === 1 ? "" : "s"} found
+      <div className="space-y-1.5">
+        <div className="text-sm text-charcoal/40">
+          {filteredPosts.length} post{filteredPosts.length === 1 ? "" : "s"} found
+        </div>
+        {selectedCategory === "Essays" && (
+          <p className="text-xs text-charcoal/45 leading-relaxed">
+            {ESSAYS_TONE_NOTE}
+          </p>
+        )}
       </div>
 
       {filteredPosts.length > 0 ? (
