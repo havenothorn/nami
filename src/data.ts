@@ -118,7 +118,9 @@ const localizedPosts: (Post & { language: PostLanguage })[] = Object.values(
     excerpt: String(data.excerpt || ""),
     content: contentHtml,
     category: data.category as Post["category"],
-    tags: (data.tags || []) as string[],
+    // YAML parses bare numbers (e.g. a year tag like `- 2026`) as numbers, so
+    // coerce every tag to a string for callers that use string methods.
+    tags: Array.isArray(data.tags) ? data.tags.map(String) : [],
     date: String(data.date || ""),
     readTime: String(data.readTime || ""),
     imageUrl: data.imageUrl,
