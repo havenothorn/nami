@@ -11,14 +11,6 @@ import { Search, Clock, X } from "lucide-react";
 import { useState, useMemo, useEffect } from "react";
 import { StarRating } from "../components/StarRating";
 
-export const Route = createRoute({
-  getParentRoute: () => rootRoute,
-  path: "/explore",
-  validateSearch: (search: Record<string, unknown>) =>
-    typeof search.q === "string" ? { q: search.q } : {},
-  component: ExplorePage,
-});
-
 const CATEGORIES: (PostCategory | "All")[] = [
   "All",
   "Engineering",
@@ -27,31 +19,88 @@ const CATEGORIES: (PostCategory | "All")[] = [
   "Movies",
 ];
 
+// Number of tags shown before the "+N more" toggle.
+const DEFAULT_VISIBLE_TAGS = 8;
+
+function parseCategory(value: unknown): PostCategory | undefined {
+  return typeof value === "string" &&
+    value !== "All" &&
+    CATEGORIES.includes(value as PostCategory | "All")
+    ? value
+    : undefined;
+}
+
+export const Route = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/explore",
+  validateSearch: (search: Record<string, unknown>) => {
+    const parsed: { q?: string; category?: PostCategory } = {};
+    if (typeof search.q === "string") parsed.q = search.q;
+    const category = parseCategory(search.category);
+    if (category) parsed.category = category;
+    return parsed;
+  },
+  component: ExplorePage,
+});
+
 // Small, quiet note shown only while browsing personal essays.
 const ESSAYS_TONE_NOTE =
   "Adapted from personal notes, so some essays keep their candid tone and unfiltered phrasing.";
 
 function ExplorePage() {
-  const { q } = Route.useSearch();
+  const { q, category } = Route.useSearch();
   const navigate = useNavigate({ from: "/explore" });
   const [searchQuery, setSearchQuery] = useState(q ?? "");
   const [selectedCategory, setSelectedCategory] = useState<
     PostCategory | "All"
-  >("All");
+  >(() => category ?? "All");
   const [selectedTag, setSelectedTag] = useState<string | null>(null);
+  const [showAllTags, setShowAllTags] = useState(false);
 
   useEffect(() => {
     setSearchQuery(q ?? "");
   }, [q]);
 
-  // Derive unique tags from the dataset
-  const allTags = useMemo(() => {
-    const tagsSet = new Set<string>();
+  // Homepage "See all" links open /explore?category=Engineering etc.
+  useEffect(() => {
+    setSelectedCategory(category ?? "All");
+  }, [category]);
+
+  // Tags of the active category, ordered by frequency (alphabetical on ties)
+  const categoryTags = useMemo(() => {
+    const counts = new Map<string, number>();
     mockPosts.forEach((post) => {
-      post.tags.forEach((tag) => tagsSet.add(tag));
+      if (selectedCategory !== "All" && post.category !== selectedCategory) {
+        return;
+      }
+      post.tags.forEach((tag) => {
+        counts.set(tag, (counts.get(tag) ?? 0) + 1);
+      });
     });
-    return Array.from(tagsSet);
-  }, []);
+    return Array.from(counts.entries())
+      .sort(
+        ([tagA, countA], [tagB, countB]) =>
+          countB - countA || tagA.localeCompare(tagB),
+      )
+      .map(([tag]) => tag);
+  }, [selectedCategory]);
+
+  // Collapsed by default: top 8 tags, always keeping a selected tag visible
+  const visibleTags = useMemo(() => {
+    if (showAllTags) return categoryTags;
+    const topTags = categoryTags.slice(0, DEFAULT_VISIBLE_TAGS);
+    if (
+      selectedTag &&
+      !topTags.includes(selectedTag) &&
+      categoryTags.includes(selectedTag)
+    ) {
+      return [...topTags, selectedTag];
+    }
+    return topTags;
+  }, [categoryTags, selectedTag, showAllTags]);
+
+  const hiddenTagCount = categoryTags.length - visibleTags.length;
+  const hasTagToggle = hiddenTagCount > 0 || showAllTags;
 
   // Filter posts dynamically in client memory
   const filteredPosts = useMemo(() => {
@@ -79,27 +128,43 @@ function ExplorePage() {
     });
   }, [searchQuery, selectedCategory, selectedTag]);
 
+  const selectCategory = (nextCategory: PostCategory | "All") => {
+    setSelectedCategory(nextCategory);
+    setShowAllTags(false);
+    if (
+      selectedTag &&
+      nextCategory !== "All" &&
+      !mockPosts.some(
+        (post) =>
+          post.category === nextCategory && post.tags.includes(selectedTag),
+      )
+    ) {
+      setSelectedTag(null);
+    }
+  };
+
   const resetFilters = () => {
     setSearchQuery("");
     setSelectedCategory("All");
     setSelectedTag(null);
-    void navigate({ search: { q: "" } });
+    setShowAllTags(false);
+    void navigate({ search: {} });
   };
 
   const hasActiveFilters =
     selectedCategory !== "All" || selectedTag || searchQuery;
 
   return (
-    <div className="space-y-10">
+    <div className="-mt-6 space-y-5 md:mt-0 md:space-y-10">
       {/* Page Title */}
-      <div className="space-y-3 max-w-2xl">
+      <div className="space-y-1 max-w-2xl md:space-y-3">
         <div className="text-xs font-mono uppercase tracking-[0.2em] text-charcoal/40">
           Archive
         </div>
-        <h1 className="font-headline text-4xl md:text-5xl font-medium text-charcoal">
+        <h1 className="font-headline text-3xl md:text-5xl font-medium text-charcoal">
           Explore
         </h1>
-        <p className="font-sans text-sm md:text-base text-charcoal/60">
+        <p className="hidden md:block font-sans text-sm md:text-base text-charcoal/60">
           Search posts or filter by category and tag.
         </p>
       </div>
@@ -115,7 +180,7 @@ function ExplorePage() {
           placeholder="Search posts..."
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          className="w-full bg-transparent pl-7 pr-8 py-3 text-charcoal text-base placeholder-charcoal/35 outline-none"
+          className="w-full bg-transparent pl-7 pr-8 py-2 md:py-3 text-charcoal text-base placeholder-charcoal/35 outline-none"
         />
         {searchQuery && (
           <button
@@ -128,24 +193,24 @@ function ExplorePage() {
       </div>
 
       {/* Category Tabs */}
-      <div className="flex flex-wrap gap-x-8 gap-y-3 border-b border-charcoal/10 pb-5">
-        {CATEGORIES.map((category) => {
+      <div className="-mx-6 flex flex-nowrap gap-x-5 overflow-x-auto border-b border-charcoal/10 px-6 pb-3 [scrollbar-width:none] md:mx-0 md:flex-wrap md:gap-x-8 md:gap-y-3 md:overflow-visible md:px-0 md:pb-5 [&::-webkit-scrollbar]:hidden">
+        {CATEGORIES.map((tab) => {
           const count =
-            category === "All"
+            tab === "All"
               ? mockPosts.length
-              : mockPosts.filter((p) => p.category === category).length;
-          const isSelected = selectedCategory === category;
+              : mockPosts.filter((p) => p.category === tab).length;
+          const isSelected = selectedCategory === tab;
           return (
             <button
-              key={category}
-              onClick={() => setSelectedCategory(category)}
-              className={`font-headline text-sm tracking-wide pb-1 border-b transition-colors cursor-pointer ${
+              key={tab}
+              onClick={() => selectCategory(tab)}
+              className={`shrink-0 whitespace-nowrap font-headline text-sm tracking-wide pb-1 border-b transition-colors cursor-pointer ${
                 isSelected
                   ? "text-primary border-primary"
                   : "text-charcoal/40 border-transparent hover:text-primary"
               }`}
             >
-              {category} <span className="text-xs">({count})</span>
+              {tab} <span className="text-xs">({count})</span>
             </button>
           );
         })}
@@ -156,7 +221,7 @@ function ExplorePage() {
         <span className="font-mono text-xs uppercase tracking-wider text-charcoal/40 mr-1">
           Tags:
         </span>
-        {allTags.map((tag) => {
+        {visibleTags.map((tag) => {
           const isSelected = selectedTag === tag;
           return (
             <button
@@ -172,6 +237,16 @@ function ExplorePage() {
             </button>
           );
         })}
+        {hasTagToggle && (
+          <button
+            type="button"
+            onClick={() => setShowAllTags((current) => !current)}
+            aria-expanded={showAllTags}
+            className="font-mono text-xs px-2 py-1 rounded-sm border border-dashed border-charcoal/25 text-charcoal/50 hover:text-primary hover:border-primary transition-colors cursor-pointer whitespace-nowrap"
+          >
+            {showAllTags ? "Show less" : `+${hiddenTagCount} more`}
+          </button>
+        )}
         {hasActiveFilters && (
           <button
             onClick={resetFilters}
@@ -195,7 +270,7 @@ function ExplorePage() {
       </div>
 
       {filteredPosts.length > 0 ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-10 border-t border-charcoal/10 pt-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-8 md:gap-y-10 border-t border-charcoal/10 pt-5 md:pt-8">
           {filteredPosts.map((post) => (
             <Link
               key={post.id}
