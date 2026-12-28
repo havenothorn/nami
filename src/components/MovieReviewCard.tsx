@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { ArrowUpRight } from "lucide-react";
 import type { MovieMeta, PostLanguage } from "../types";
 import { StarRating } from "./StarRating";
@@ -41,7 +42,32 @@ const LABELS: Record<
 };
 
 const LABEL_CLASS =
-  "font-mono text-[10px] uppercase tracking-[0.18em] text-charcoal/40";
+  "shrink-0 whitespace-nowrap font-mono text-[10px] uppercase tracking-[0.18em] text-charcoal/40";
+
+const HANGUL_RE = /[\u3131-\u318E\uAC00-\uD7A3]/;
+
+/**
+ * Formats a director name for the active post language.
+ * Posts store directors as `한글 (영문/원문)` (e.g. `봉준호 (Bong Joon-ho)`).
+ * - KO keeps the full `한글 (영문)` form so readers see both names.
+ * - EN extracts the Latin/original name inside the parentheses when the
+ *   leading name is Korean, so English posts show only `Bong Joon-ho`.
+ * Anything not in that shape is returned unchanged.
+ */
+export function formatDirectorName(
+  director: string,
+  language: PostLanguage,
+): string {
+  const trimmed = director.trim();
+  if (language !== "en") return trimmed;
+  const withAlias = trimmed.match(/^(.+?)\s*\(([^()]+)\)$/);
+  if (!withAlias) return trimmed;
+  const [, primary, alias] = withAlias;
+  if (HANGUL_RE.test(primary) && !HANGUL_RE.test(alias)) {
+    return alias.trim();
+  }
+  return trimmed;
+}
 
 /**
  * Editorial metadata card for Movies posts: original title, release year,
@@ -75,18 +101,22 @@ export function MovieReviewCard({
             )}
 
             {hasMeta && (
-              <dl className="flex flex-wrap items-baseline gap-x-5 gap-y-1 text-sm">
+              <dl className="grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-4 gap-y-1.5 text-sm">
                 {movie.year !== undefined && (
-                  <div className="flex items-baseline gap-2">
+                  <Fragment>
                     <dt className={LABEL_CLASS}>{labels.year}</dt>
-                    <dd className="font-mono text-charcoal/70">{movie.year}</dd>
-                  </div>
+                    <dd className="min-w-0 font-mono text-charcoal/70">
+                      {movie.year}
+                    </dd>
+                  </Fragment>
                 )}
                 {movie.director && (
-                  <div className="flex items-baseline gap-2">
+                  <Fragment>
                     <dt className={LABEL_CLASS}>{labels.director}</dt>
-                    <dd className="text-charcoal/80">{movie.director}</dd>
-                  </div>
+                    <dd className="min-w-0 break-words text-charcoal/80">
+                      {formatDirectorName(movie.director, language)}
+                    </dd>
+                  </Fragment>
                 )}
               </dl>
             )}
