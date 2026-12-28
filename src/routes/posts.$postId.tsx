@@ -163,25 +163,25 @@ function PostDetailPage() {
       <article className="space-y-8">
         {/* Header */}
         <header className="space-y-4">
-          <div className="flex items-center justify-between gap-4">
-            <div className="flex items-center gap-3 text-xs font-mono uppercase tracking-wider text-charcoal/40">
-              <span>{post.category}</span>
-              <span>·</span>
-              <span className="flex items-center gap-1">
-                <Eye className="w-3 h-3" strokeWidth={1.5} />
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0 text-xs font-mono uppercase tracking-wider text-charcoal/40">
+              <span className="whitespace-nowrap shrink-0">{post.category}</span>
+              <span className="shrink-0">·</span>
+              <span className="flex items-center gap-1 whitespace-nowrap shrink-0">
+                <Eye className="w-3 h-3 shrink-0" strokeWidth={1.5} />
                 {viewsUnavailable
                   ? "Views unavailable"
                   : `${(viewCount ?? 0).toLocaleString()} views`}
               </span>
-              <span>·</span>
-              <span className="flex items-center gap-1">
-                <Clock className="w-3 h-3" strokeWidth={1.5} />
+              <span className="shrink-0">·</span>
+              <span className="flex items-center gap-1 whitespace-nowrap shrink-0">
+                <Clock className="w-3 h-3 shrink-0" strokeWidth={1.5} />
                 {translation?.readTime ?? post.readTime}
               </span>
             </div>
             {availableLanguages.length > 1 && (
               <div
-                className="inline-flex rounded-sm border border-charcoal/10 p-0.5 text-xs font-mono"
+                className="inline-flex ml-auto shrink-0 whitespace-nowrap rounded-sm border border-charcoal/10 p-0.5 text-xs font-mono"
                 role="group"
                 aria-label="Article language"
               >
@@ -192,7 +192,7 @@ function PostDetailPage() {
                     aria-label={option === "en" ? "English" : "한국어"}
                     aria-pressed={language === option}
                     onClick={() => setLanguage(option)}
-                    className={`rounded-sm px-2.5 py-1 transition-colors cursor-pointer ${
+                    className={`whitespace-nowrap shrink-0 rounded-sm px-2.5 py-1 transition-colors cursor-pointer ${
                       language === option
                         ? "bg-primary text-white"
                         : "text-charcoal/50 hover:text-primary"
