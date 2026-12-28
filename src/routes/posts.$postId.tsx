@@ -17,6 +17,8 @@ import {
 } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import type { Post, PostLanguage } from "../types";
+import { MovieReviewCard } from "../components/MovieReviewCard";
+import { StarRating } from "../components/StarRating";
 import defaultAvatar from "../assets/profile.jpg";
 import { database } from "../firebase";
 import { onValue, ref, runTransaction } from "firebase/database";
@@ -117,6 +119,11 @@ function PostDetailPage() {
     post.translations[language] ??
     post.translations.en ??
     post.translations.ko;
+  const activeLanguage: PostLanguage = post.translations[language]
+    ? language
+    : post.translations.en
+      ? "en"
+      : "ko";
   const availableLanguages = (["en", "ko"] as const).filter(
     (option) => post.translations[option],
   );
@@ -219,7 +226,32 @@ function PostDetailPage() {
         </header>
 
         {/* Featured cover image if present */}
-        {post.imageUrl && (
+        {post.imageUrl && post.movie?.imageOrientation === "portrait" ? (
+          // Portrait poster: keep the original aspect ratio, cap its height,
+          // and center it in the reading column (no cropping).
+          <figure className="flex justify-center">
+            <img
+              src={post.imageUrl}
+              alt={translation?.title ?? post.title}
+              referrerPolicy="no-referrer"
+              loading="lazy"
+              decoding="async"
+              className="block h-auto max-h-[min(70vh,620px)] w-auto max-w-full rounded-md object-contain shadow-[0_18px_40px_-20px_rgba(35,38,42,0.4)] ring-1 ring-charcoal/10"
+            />
+          </figure>
+        ) : post.imageUrl && post.movie ? (
+          // Landscape still: 16:9 wide hero.
+          <div className="aspect-video overflow-hidden rounded-sm bg-primary-container/30">
+            <img
+              src={post.imageUrl}
+              alt={translation?.title ?? post.title}
+              referrerPolicy="no-referrer"
+              loading="lazy"
+              decoding="async"
+              className="w-full h-full object-cover grayscale-[15%]"
+            />
+          </div>
+        ) : post.imageUrl ? (
           <div className="overflow-hidden bg-primary-container/30">
             <img
               src={post.imageUrl}
@@ -230,6 +262,11 @@ function PostDetailPage() {
               className="w-full h-full object-cover grayscale-[15%]"
             />
           </div>
+        ) : null}
+
+        {/* Film review metadata card, shown right before the review body */}
+        {post.movie && (
+          <MovieReviewCard movie={post.movie} language={activeLanguage} />
         )}
 
         {/* Formatted body HTML contents */}
@@ -322,7 +359,12 @@ function PostDetailPage() {
                 className="group space-y-2"
               >
                 <div className="flex justify-between text-xs font-mono uppercase tracking-wider text-charcoal/40">
-                  <span>{recPost.category}</span>
+                  <span className="flex items-center gap-2">
+                    {recPost.category}
+                    {recPost.movie?.rating !== undefined && (
+                      <StarRating rating={recPost.movie.rating} size="sm" />
+                    )}
+                  </span>
                   <span>{recPost.readTime}</span>
                 </div>
                 <h3 className="font-headline font-medium text-lg text-charcoal group-hover:text-primary transition-colors">

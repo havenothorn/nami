@@ -9,6 +9,7 @@ import { mockPosts } from "../data";
 import { PostCategory } from "../types";
 import { Search, Clock, X } from "lucide-react";
 import { useState, useMemo, useEffect } from "react";
+import { StarRating } from "../components/StarRating";
 
 export const Route = createRoute({
   getParentRoute: () => rootRoute,
@@ -193,7 +194,12 @@ function ExplorePage() {
             >
               <div className="space-y-3">
                 <div className="flex justify-between items-center text-xs font-mono uppercase tracking-wider text-charcoal/40">
-                  <span>{post.category}</span>
+                  <span className="flex items-center gap-2">
+                    {post.category}
+                    {post.movie?.rating !== undefined && (
+                      <StarRating rating={post.movie.rating} size="sm" />
+                    )}
+                  </span>
                   <span className="flex items-center gap-1">
                     <Clock className="w-3 h-3" strokeWidth={1.5} />
                     {post.readTime}

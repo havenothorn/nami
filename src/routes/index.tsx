@@ -8,6 +8,7 @@ import { Route as rootRoute } from "./__root";
 import { mockPosts } from "../data";
 import { Clock, ArrowRight, Eye } from "lucide-react";
 import type { Post } from "../types";
+import { StarRating } from "../components/StarRating";
 import { motion } from "motion/react";
 import { useEffect, useState } from "react";
 import { database } from "../firebase";
@@ -134,10 +135,15 @@ function HomePage() {
             </p>
 
             <div className="flex items-center justify-between pt-2 text-sm text-charcoal/40">
-              <span>
-                {featuredPost.author.name} · {featuredPost.date} ·{" "}
-                {featuredPost.readTime}
-              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                {featuredPost.movie?.rating !== undefined && (
+                  <StarRating rating={featuredPost.movie.rating} size="sm" />
+                )}
+                <span>
+                  {featuredPost.author.name} · {featuredPost.date} ·{" "}
+                  {featuredPost.readTime}
+                </span>
+              </div>
               <ArrowRight
                 className="w-4 h-4 transition-transform group-hover:translate-x-1"
                 strokeWidth={1.5}
@@ -176,7 +182,12 @@ function HomePage() {
             >
               <div className="space-y-3">
                 <div className="flex items-center justify-between text-xs font-mono uppercase tracking-wider text-charcoal/40">
-                  <span>{post.category}</span>
+                  <span className="flex items-center gap-2">
+                    {post.category}
+                    {post.movie?.rating !== undefined && (
+                      <StarRating rating={post.movie.rating} size="sm" />
+                    )}
+                  </span>
                   <span className="flex items-center gap-1">
                     <Clock className="w-3 h-3" strokeWidth={1.5} />
                     {post.readTime}
