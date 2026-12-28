@@ -171,6 +171,14 @@ function RootLayout() {
             >
               Contact
             </Link>
+            <a
+              href="https://havenothorn.gumroad.com/l/bilingual-editorial-blog-starter"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-charcoal/50 hover:text-primary transition-colors"
+            >
+              Get Nami's Template ↗
+            </a>
           </nav>
 
           <ShareButton />
