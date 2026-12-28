@@ -43,7 +43,7 @@ export function StarRating({
       <span
         role="img"
         aria-label={label}
-        className={`inline-flex items-center gap-1 rounded-sm bg-primary-container px-1.5 py-0.5 font-mono text-[11px] leading-none text-primary ${className}`}
+        className={`inline-flex items-center gap-1 rounded-sm bg-primary-container px-1.5 py-0.5 font-sans font-medium tabular-nums text-[11px] leading-none text-primary ${className}`}
       >
         <Star
           className="block h-3 w-3 shrink-0"
@@ -52,10 +52,7 @@ export function StarRating({
           aria-hidden="true"
         />
         {showValue && (
-          <span
-            className="inline-block leading-none tabular-nums translate-y-[1.5px]"
-            aria-hidden="true"
-          >
+          <span className="leading-none" aria-hidden="true">
             {formatted}
           </span>
         )}
@@ -105,7 +102,7 @@ export function StarRating({
       </span>
       {showValue && (
         <span
-          className="inline-flex items-baseline font-mono text-sm leading-none tabular-nums translate-y-[1.5px]"
+          className="inline-flex items-baseline font-sans text-sm leading-none tabular-nums"
           aria-hidden="true"
         >
           <span className="font-medium text-primary">{formatted}</span>
