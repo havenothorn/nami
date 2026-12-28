@@ -49,6 +49,87 @@ function absoluteUrl(value) {
   return new URL(value, `${siteUrl}/`).href;
 }
 
+const MOVIE_KEYS = [
+  "originalTitle",
+  "year",
+  "director",
+  "rating",
+  "watchaUrl",
+  "imageOrientation",
+];
+
+function trimmedString(value) {
+  if (typeof value !== "string") return undefined;
+  const trimmed = value.trim();
+  return trimmed ? trimmed : undefined;
+}
+
+function numericValue(value) {
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  if (typeof value === "string" && value.trim() !== "") {
+    const parsed = Number(value);
+    if (Number.isFinite(parsed)) return parsed;
+  }
+  return undefined;
+}
+
+// Mirrors src/data.ts: reads either a nested `movie:` mapping or flat fields
+// on a Movies post, and ignores the keys on other categories.
+function parseMovieMeta(data) {
+  const nested =
+    data.movie && typeof data.movie === "object" && !Array.isArray(data.movie)
+      ? data.movie
+      : undefined;
+  const allowFlat = nested !== undefined || data.category === "Movies";
+  const pick = (key) => {
+    const nestedValue = nested?.[key];
+    if (nestedValue !== undefined && nestedValue !== null && nestedValue !== "") {
+      return nestedValue;
+    }
+    return allowFlat ? data[key] : undefined;
+  };
+
+  const orientation = pick("imageOrientation");
+  const movie = {
+    originalTitle: trimmedString(pick("originalTitle")),
+    year: numericValue(pick("year")),
+    director: trimmedString(pick("director")),
+    rating: numericValue(pick("rating")),
+    watchaUrl: trimmedString(pick("watchaUrl")),
+    imageOrientation:
+      orientation === "portrait" || orientation === "landscape"
+        ? orientation
+        : undefined,
+  };
+
+  if (Object.values(movie).every((value) => value === undefined)) {
+    return undefined;
+  }
+  return movie;
+}
+
+function resolveMovieMeta(translations) {
+  const ordered = [
+    ...translations.filter(({ data }) => data.language === "en"),
+    ...translations.filter(({ data }) => data.language !== "en"),
+  ];
+  const merged = {};
+  let found = false;
+
+  for (const { data } of ordered) {
+    const movie = parseMovieMeta(data);
+    if (!movie) continue;
+    found = true;
+    for (const key of MOVIE_KEYS) {
+      if (merged[key] === undefined && movie[key] !== undefined) {
+        merged[key] = movie[key];
+      }
+    }
+  }
+
+  return found ? merged : undefined;
+}
+
 const sitemapEntries = [];
 
 for (const [id, translations] of postsById) {
@@ -62,9 +143,14 @@ for (const [id, translations] of postsById) {
   const imageUrl = absoluteUrl(imagePath);
   const description = data.excerpt || data.title;
   const tags = Array.isArray(data.tags) ? data.tags : [];
+  const movie = resolveMovieMeta(translations);
+  const isMovieReview =
+    data.category === "Movies" &&
+    movie !== undefined &&
+    typeof movie.rating === "number";
   const structuredData = {
     "@context": "https://schema.org",
-    "@type": "BlogPosting",
+    "@type": isMovieReview ? "Review" : "BlogPosting",
     mainEntityOfPage: { "@type": "WebPage", "@id": postUrl },
     headline: data.title,
     description,
@@ -75,6 +161,26 @@ for (const [id, translations] of postsById) {
     publisher: { "@type": "Person", name: "Nami" },
     inLanguage: "en",
     keywords: tags,
+    ...(isMovieReview
+      ? {
+          itemReviewed: {
+            "@type": "Movie",
+            name: movie.originalTitle || data.title,
+            ...(movie.director
+              ? { director: { "@type": "Person", name: movie.director } }
+              : {}),
+            ...(movie.year !== undefined
+              ? { dateCreated: String(movie.year) }
+              : {}),
+          },
+          reviewRating: {
+            "@type": "Rating",
+            ratingValue: movie.rating,
+            bestRating: 5,
+            worstRating: 1,
+          },
+        }
+      : {}),
   };
   const safeStructuredData = JSON.stringify(structuredData).replaceAll("<", "\\u003c");
   let html = template.replace(

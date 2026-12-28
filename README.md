@@ -16,6 +16,9 @@ Open http://localhost:5173/ to view the site locally.
 ## Content
 
 - Posts: `src/content/posts/*.md` (frontmatter keys: `id, title, excerpt, category, tags, date, readTime, imageUrl, author, engagementScore`)
+- Movies posts: add optional film metadata as a `movie:` mapping (or flat fields on a `category: Movies` post):
+  `originalTitle, year, director, rating` (0–5, 0.5 steps), `watchaUrl, imageOrientation` (`landscape` for a 16:9 still, `portrait` for a poster).
+  Movies posts with `rating` get a `schema.org Review` JSON-LD block in the generated static page.
 - Assets: put images into `assets/` and reference as `/assets/your-image.png` in frontmatter.
 
 ## Notes

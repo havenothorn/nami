@@ -26,6 +26,18 @@ export interface CodeBlockData {
   language: string;
 }
 
+export type MovieImageOrientation = "landscape" | "portrait";
+
+/** Optional film metadata attached to a Movies review post. */
+export interface MovieMeta {
+  originalTitle?: string;
+  year?: number;
+  director?: string;
+  rating?: number;
+  watchaUrl?: string;
+  imageOrientation?: MovieImageOrientation;
+}
+
 export interface Post {
   id: string;
   title: string;
@@ -40,5 +52,6 @@ export interface Post {
   codeBlock?: CodeBlockData;
   engagementScore?: string;
   recommendedPostIds: string[];
+  movie?: MovieMeta;
   translations: Partial<Record<PostLanguage, PostTranslation>>;
 }
